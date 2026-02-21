@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-width=1.0">
+    <title>Sistema de Brinquedoteca</title>
+    <style>
+        :root {
+            --primary-color: #8E44AD; /* Roxo lúdico */
+            --secondary-color: #F39C12; /* Laranja */
+            --bg-color: #F9F9FB;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-field {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        button.btn-add {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+
+        button.btn-add:hover {
+            background-color: #732D91;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .btn-delete {
+            background-color: #E74C3C;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .btn-delete:hover {
+            background-color: #C0392B;
+        }
+
+        .status-badge {
+            background-color: #2ECC71;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎈 Sistema de Brinquedoteca</h1>
+
+        <form id="cadastroForm">
+            <div class="form-group">
+                <div class="input-field">
+                    <label for="nomeCrianca">Nome da Criança</label>
+                    <input type="text" id="nomeCrianca" required placeholder="Ex: Lucas Silva">
+                </div>
+                <div class="input-field">
+                    <label for="idadeCrianca">Idade</label>
+                    <input type="number" id="idadeCrianca" required min="1" max="15" placeholder="Ex: 6">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-field">
+                    <label for="nomeResponsavel">Nome do Responsável</label>
+                    <input type="text" id="nomeResponsavel" required placeholder="Ex: Maria Silva">
+                </div>
+                <div class="input-field">
+                    <label for="telefone">Telefone (WhatsApp)</label>
+                    <input type="tel" id="telefone" required placeholder="(00) 00000-0000">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-add">Cadastrar e Dar Entrada</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Criança</th>
+                    <th>Idade</th>
+                    <th>Responsável</th>
+                    <th>Telefone</th>
+                    <th>Hora de Entrada</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaCriancas">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Array principal que armazena os dados. Tenta buscar do LocalStorage primeiro.
+        let criancas = JSON.parse(localStorage.getItem('brinquedoteca_dados')) || [];
+
+        const form = document.getElementById('cadastroForm');
+        const tabela = document.getElementById('tabelaCriancas');
+
+        // Função para atualizar a tela com os dados
+        function renderizarTabela() {
+            tabela.innerHTML = ''; // Limpa a tabela antes de recriar
+
+            criancas.forEach((crianca, index) => {
+                const tr = document.createElement('tr');
+
+                tr.innerHTML = `
+                    <td><strong>${crianca.nome}</strong> <span class="status-badge">Brincando</span></td>
+                    <td>${crianca.idade} anos</td>
+                    <td>${crianca.responsavel}</td>
+                    <td>${crianca.telefone}</td>
+                    <td>${crianca.horaEntrada}</td>
+                    <td>
+                        <button class="btn-delete" onclick="darSaida(${index})">Dar Saída</button>
+                    </td>
+                `;
+
+                tabela.appendChild(tr);
+            });
+        }
+
+        // Função para cadastrar uma nova criança
+        form.addEventListener('submit', function(event) {
+            event.preventDefault(); // Evita que a página recarregue
+
+            // Pega a hora atual formatada
+            const agora = new Date();
+            const horaFormatada = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            // Cria o objeto da criança
+            const novaCrianca = {
+                nome: document.getElementById('nomeCrianca').value,
+                idade: document.getElementById('idadeCrianca').value,
+                responsavel: document.getElementById('nomeResponsavel').value,
+                telefone: document.getElementById('telefone').value,
+                horaEntrada: horaFormatada
+            };
+
+            // Adiciona ao array e salva
+            criancas.push(novaCrianca);
+            salvarDados();
+            renderizarTabela();
+
+            // Limpa o formulário
+            form.reset();
+            document.getElementById('nomeCrianca').focus();
+        });
+
+        // Função para remover (Dar saída) na criança
+        function darSaida(index) {
+            const confirmacao = confirm(`Deseja realmente dar saída em ${criancas[index].nome}?`);
+            if (confirmacao) {
+                criancas.splice(index, 1); // Remove do array
+                salvarDados(); // Atualiza o armazenamento
+                renderizarTabela(); // Atualiza a tela
+            }
+        }
+
+        // Função para salvar no LocalStorage do navegador
+        function salvarDados() {
+            localStorage.setItem('brinquedoteca_dados', JSON.stringify(criancas));
+        }
+
+        // Carrega a tabela assim que a página abre
+        renderizarTabela();
+    </script>
+</body>
+</html>
